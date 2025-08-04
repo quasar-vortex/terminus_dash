@@ -25,3 +25,5 @@ class CustomError extends Error {
     this.message = errorStatus.message;
   }
 }
+
+export default CustomError;
