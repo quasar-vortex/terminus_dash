@@ -1,0 +1,84 @@
+// This is your Prisma schema file,
+// learn more about it in the docs: https://pris.ly/d/prisma-schema
+
+// Looking for ways to speed up your queries, or scale easily with your serverless or edge functions?
+// Try Prisma Accelerate: https://pris.ly/cli/accelerate-init
+
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "mysql"
+  url      = env("DATABASE_URL")
+}
+
+enum FileType {
+  IMAGE
+  TXT
+  PDF
+  VIDEO
+}
+
+model File {
+  id           String   @id @default(uuid())
+  bucket       String   @db.VarChar(50)
+  objectKey    String   @db.VarChar(36)
+  objectUrl    String   @db.VarChar(200)
+  uploadDate   DateTime
+  uploadedBy   User     @relation("file-uploader", fields: [uploadedById], references: [id])
+  uploadedById String
+  team         Team?    @relation("team-file", fields: [teamId], references: [id])
+  fileType     FileType
+  mimeType     String   @db.VarChar(20)
+  User         User[]   @relation("avatar-file")
+  Team         Team[]
+  teamId       String?
+}
+
+enum Role {
+  ORG_ADMIN
+  ORG_SUPPORT
+}
+
+model User {
+  id           String       @id @default(uuid())
+  firstName    String       @db.VarChar(20)
+  lastName     String       @db.VarChar(20)
+  email        String       @unique @db.VarChar(50)
+  passwordHash String       @db.VarChar(255)
+  registeredAt DateTime
+  lastLoginAt  DateTime?
+  bio          String?      @db.VarChar(250)
+  avatarUrl    String?      @unique
+  avatarFile   File?        @relation("avatar-file", fields: [avatarFileId], references: [id])
+  avatarFileId String?      @unique
+  File         File[]       @relation("file-uploader")
+  Team         Team[]
+  isActive     Boolean      @default(true)
+  TeamMember   TeamMember[]
+}
+
+model Team {
+  id           String   @id @default(uuid())
+  title        String   @db.VarChar(50)
+  description  String?  @db.VarChar(250)
+  coverImage   File     @relation(fields: [coverImageId], references: [id])
+  coverImageId String
+  owner        User     @relation(fields: [ownerId], references: [id])
+  ownerId      String
+  dateCreated  DateTime @default(now())
+  dateUpdated  DateTime @updatedAt
+  isActive     Boolean  @default(true)
+  File         File[]   @relation("team-file")
+}
+
+model TeamMember {
+  id          String   @id @default(uuid())
+  user        User     @relation(fields: [userId], references: [id])
+  userId      String
+  role        Role
+  dateJoined  DateTime @default(now())
+  isActive    Boolean  @default(true)
+  dateUpdated DateTime @updatedAt
+}
